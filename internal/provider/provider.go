@@ -136,6 +136,7 @@ func (p *AtlassianProvider) DataSources(_ context.Context) []func() datasource.D
 		jira.NewIssueTypeDataSource,
 		jira.NewProjectRoleDataSource,
 		jira.NewCustomFieldDataSource,
+		jira.NewCustomFieldsDataSource,
 		jira.NewCustomFieldContextDataSource,
 		jira.NewIssueTypeSchemeDataSource,
 		jira.NewStatusDataSource,

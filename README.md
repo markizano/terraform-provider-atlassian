@@ -126,6 +126,7 @@ every project. For other resources, the provider sends the delete and reports Ji
 | `atlassian_jira_issue_type_scheme` | Look up an issue type scheme by name |
 | `atlassian_jira_project_role` | Look up a project role by name |
 | `atlassian_jira_custom_field` | Look up a custom field by name |
+| `atlassian_jira_custom_fields` | List custom fields with their screens, locks and last use |
 | `atlassian_jira_custom_field_context` | Look up a custom field context by name, with its options |
 | `atlassian_jira_status` | Look up a workflow status by name |
 | `atlassian_jira_workflow` | Look up a workflow by name |
