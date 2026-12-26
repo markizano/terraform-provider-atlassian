@@ -86,6 +86,8 @@ data "atlassian_jira_project" "existing" {
 | `atlassian_jira_custom_field_context` | Custom field context: the projects and issue types a field applies to |
 | `atlassian_jira_custom_field_context_options` | All options of a custom field context, in order |
 | `atlassian_jira_status` | Workflow status |
+| `atlassian_jira_priority` | Issue priority |
+| `atlassian_jira_resolution` | Issue resolution |
 | `atlassian_jira_workflow` | Workflow |
 | `atlassian_jira_workflow_scheme` | Workflow scheme |
 | `atlassian_jira_project_workflow_scheme` | Project ↔ workflow scheme association |
@@ -110,6 +112,7 @@ The provider refuses to destroy an object that Jira still uses, and one whose us
 | `atlassian_jira_project` | The project has an issue |
 | `atlassian_jira_status` | A workflow uses the status |
 | `atlassian_jira_custom_field` | The field is locked, is on a screen, or has a value in an issue |
+| `atlassian_jira_priority`, `atlassian_jira_resolution` | An issue uses it, or it is the default |
 
 A destroyed custom field goes to Jira's trash, where a Jira administrator can restore it. The provider finds
 issues with Jira's search, which returns only issues that its account can browse. Use an account that can browse
@@ -129,6 +132,8 @@ every project. For other resources, the provider sends the delete and reports Ji
 | `atlassian_jira_custom_fields` | List custom fields with their screens, locks and last use |
 | `atlassian_jira_custom_field_context` | Look up a custom field context by name, with its options |
 | `atlassian_jira_status` | Look up a workflow status by name |
+| `atlassian_jira_priority` | Look up an issue priority by name |
+| `atlassian_jira_resolution` | Look up an issue resolution by name |
 | `atlassian_jira_workflow` | Look up a workflow by name |
 | `atlassian_jira_workflow_scheme` | Look up a workflow scheme by name |
 | `atlassian_jira_screen` | Look up a screen by name |
