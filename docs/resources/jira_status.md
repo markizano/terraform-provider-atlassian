@@ -2,12 +2,12 @@
 page_title: "atlassian_jira_status Resource"
 subcategory: ""
 description: |-
-    Manages a Jira Cloud status.
+    Manages a Jira Cloud status. The provider refuses to destroy a status that a workflow uses.
 ---
 
 # atlassian_jira_status (Resource)
 
-Manages a Jira Cloud status.
+Manages a Jira Cloud status. The provider refuses to destroy a status that a workflow uses.
 
 ## Example Usage
 

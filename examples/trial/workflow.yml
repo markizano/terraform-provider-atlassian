@@ -1,0 +1,14 @@
+# A workflow kept as data. main.tf turns it into Jira statuses and a workflow.
+#
+# Each transition keeps its number for good: Jira stores it as the transition's
+# ID. Give a new transition a new number instead of renumbering the others.
+statuses:
+  To Do: TODO
+  In Progress: IN_PROGRESS
+  Done: DONE
+
+transitions:
+  1: { name: Create, type: INITIAL, to: To Do }
+  11: { name: Start, type: DIRECTED, from: [To Do], to: In Progress }
+  21: { name: Finish, type: DIRECTED, from: [In Progress], to: Done }
+  31: { name: Reopen, type: GLOBAL, to: To Do }

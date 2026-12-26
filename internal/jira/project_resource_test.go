@@ -72,6 +72,8 @@ func TestAccProjectResource_basic(t *testing.T) {
 				p["id"], p["key"], p["name"], p["description"],
 				p["projectTypeKey"], p["leadAccountId"], p["assigneeType"],
 			))
+		case r.Method == "POST" && r.URL.Path == "/rest/api/3/search/jql":
+			fmt.Fprint(w, `{"issues":[]}`)
 		case r.Method == "DELETE" && r.URL.Path == fmt.Sprintf("/rest/api/3/project/%s", projectKey):
 			w.WriteHeader(http.StatusNoContent)
 		default:
@@ -160,6 +162,8 @@ func TestAccProjectResource_update(t *testing.T) {
 			json.NewEncoder(w).Encode(newProjectMockResponse(
 				"10002", projectKey, name, "", "software", "abc123", "UNASSIGNED",
 			))
+		case r.Method == "POST" && r.URL.Path == "/rest/api/3/search/jql":
+			fmt.Fprint(w, `{"issues":[]}`)
 		case r.Method == "DELETE" && r.URL.Path == fmt.Sprintf("/rest/api/3/project/%s", projectKey):
 			w.WriteHeader(http.StatusNoContent)
 		default:
@@ -237,6 +241,8 @@ func TestAccProjectResource_Read_NotFound(t *testing.T) {
 			} else {
 				w.WriteHeader(http.StatusNotFound)
 			}
+		case r.Method == "POST" && r.URL.Path == "/rest/api/3/search/jql":
+			fmt.Fprint(w, `{"issues":[]}`)
 		case r.Method == "DELETE" && r.URL.Path == fmt.Sprintf("/rest/api/3/project/%s", projectKey):
 			w.WriteHeader(http.StatusNoContent)
 		default:
@@ -325,6 +331,8 @@ func TestAccProjectResource_Import(t *testing.T) {
 				p["id"], p["key"], p["name"], p["description"],
 				p["projectTypeKey"], p["leadAccountId"], p["assigneeType"],
 			))
+		case r.Method == "POST" && r.URL.Path == "/rest/api/3/search/jql":
+			fmt.Fprint(w, `{"issues":[]}`)
 		case r.Method == "DELETE" && r.URL.Path == fmt.Sprintf("/rest/api/3/project/%s", projectKey):
 			w.WriteHeader(http.StatusNoContent)
 		default:

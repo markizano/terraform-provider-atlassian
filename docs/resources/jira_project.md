@@ -2,12 +2,12 @@
 page_title: "atlassian_jira_project Resource"
 subcategory: ""
 description: |-
-    Manages a Jira Cloud project.
+    Manages a Jira Cloud project. The provider refuses to destroy a project that has issues.
 ---
 
 # atlassian_jira_project (Resource)
 
-Manages a Jira Cloud project.
+Manages a Jira Cloud project. The provider refuses to destroy a project that has issues.
 
 ## Example Usage
 
