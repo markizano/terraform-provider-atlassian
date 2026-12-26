@@ -60,6 +60,9 @@ func (s *customFieldState) apiResponse() map[string]interface{} {
 		"custom":      true,
 		"description": s.Description,
 		"searcherKey": s.SearcherKey,
+		// Nothing uses the field, so the provider may delete it.
+		"isLocked":     false,
+		"screensCount": 0,
 		"schema": map[string]interface{}{
 			"type":     "string",
 			"custom":   s.Type,
@@ -144,7 +147,10 @@ func newCustomFieldMockServer(state *customFieldState, readCount *atomic.Int32) 
 			w.Header().Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(state.apiResponse()) //nolint:errcheck
 
-		case r.Method == "DELETE" && r.URL.Path == "/rest/api/3/field/"+testFieldID:
+		case r.Method == "POST" && r.URL.Path == "/rest/api/3/search/jql":
+			fmt.Fprint(w, `{"issues":[]}`)
+
+		case r.Method == "POST" && r.URL.Path == "/rest/api/3/field/"+testFieldID+"/trash":
 			if deleted.Load() > 0 {
 				w.WriteHeader(http.StatusNotFound)
 				return

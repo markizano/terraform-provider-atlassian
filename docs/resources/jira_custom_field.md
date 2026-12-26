@@ -2,12 +2,12 @@
 page_title: "atlassian_jira_custom_field Resource"
 subcategory: ""
 description: |-
-    Manages a Jira Cloud custom field.
+    Manages a Jira Cloud custom field. Destroying it moves the field to Jira's trash, where a Jira administrator can restore it. The provider refuses to destroy a field that is locked, is on a screen, or has a value in any issue.
 ---
 
 # atlassian_jira_custom_field (Resource)
 
-Manages a Jira Cloud custom field.
+Manages a Jira Cloud custom field. Destroying it moves the field to Jira's trash, where a Jira administrator can restore it. The provider refuses to destroy a field that is locked, is on a screen, or has a value in any issue.
 
 ## Example Usage
 

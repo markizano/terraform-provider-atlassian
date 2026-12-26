@@ -72,7 +72,7 @@ func (r *projectResource) Metadata(_ context.Context, req resource.MetadataReque
 
 func (r *projectResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Manages a Jira Cloud project.",
+		Description: "Manages a Jira Cloud project. The provider refuses to destroy a project that has issues.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Description: "The ID of the project.",
@@ -247,8 +247,29 @@ func (r *projectResource) Delete(ctx context.Context, req resource.DeleteRequest
 		return
 	}
 
-	apiPath := fmt.Sprintf("/rest/api/3/project/%s", atlassian.PathEscape(state.Key.ValueString()))
-	statusCode, err := r.client.DeleteWithStatus(ctx, apiPath)
+	key := state.Key.ValueString()
+	apiPath := fmt.Sprintf("/rest/api/3/project/%s", atlassian.PathEscape(key))
+
+	// Deleting a project deletes its issues, and Jira does not ask. Read the
+	// project first: the issue search fails for one that is already gone.
+	var live struct {
+		ID string `json:"id"`
+	}
+	statusCode, err := r.client.GetWithStatus(ctx, apiPath, &live)
+	if err != nil {
+		resp.Diagnostics.Append(usageUnknown(fmt.Sprintf("project %s", key), err)...)
+		return
+	}
+	if statusCode == http.StatusNotFound {
+		return
+	}
+	resp.Diagnostics.Append(refuseIfIssuesMatch(ctx, r.client,
+		fmt.Sprintf("project %s", key), fmt.Sprintf("project = %q", key))...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	statusCode, err = r.client.DeleteWithStatus(ctx, apiPath)
 	if err != nil {
 		resp.Diagnostics.AddError("Error deleting project", err.Error())
 		return

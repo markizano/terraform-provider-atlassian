@@ -3,8 +3,10 @@ package jira
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -111,7 +113,7 @@ func (r *statusResource) Metadata(_ context.Context, req resource.MetadataReques
 
 func (r *statusResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Manages a Jira Cloud status.",
+		Description: "Manages a Jira Cloud status. The provider refuses to destroy a status that a workflow uses.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Description: "The ID of the status.",
@@ -271,20 +273,81 @@ func (r *statusResource) Delete(ctx context.Context, req resource.DeleteRequest,
 		return
 	}
 
-	// Delete uses query param ?id=, NOT a path segment.
-	apiPath := fmt.Sprintf("/rest/api/3/statuses?id=%s", atlassian.QueryEscape(state.ID.ValueString()))
-	statusCode, err := r.client.DeleteWithStatus(ctx, apiPath)
-
-	// 404 means the status was already deleted out-of-band; treat as success.
-	// Jira also returns 400 "does not exist" for already-deleted statuses.
-	if statusCode == http.StatusNotFound || statusCode == http.StatusBadRequest {
-		return
-	}
-
+	id := state.ID.ValueString()
+	object := fmt.Sprintf("status %q", state.Name.ValueString())
+	workflows, err := r.workflowsUsingStatus(ctx, id)
 	if err != nil {
-		resp.Diagnostics.AddError("Error deleting status", err.Error())
+		resp.Diagnostics.Append(usageUnknown(object, err)...)
 		return
 	}
+	if len(workflows) > 0 {
+		resp.Diagnostics.Append(inUse(object, fmt.Sprintf(
+			"These workflows use it: %s. Remove it from them first.", strings.Join(workflows, ", ")))...)
+		return
+	}
+
+	// Delete uses query param ?id=, NOT a path segment.
+	apiPath := fmt.Sprintf("/rest/api/3/statuses?id=%s", atlassian.QueryEscape(id))
+	statusCode, err := r.client.DeleteWithStatus(ctx, apiPath)
+	if err == nil {
+		// Includes a 404: the status was already deleted out-of-band.
+		return
+	}
+
+	// Jira answers 400 both for a status that is already gone and for one it
+	// refuses to delete. Only the first is a success, so look whether it is there.
+	if statusCode == http.StatusBadRequest {
+		_, found, readErr := r.findStatusByID(ctx, id)
+		if readErr == nil && !found {
+			return
+		}
+	}
+	resp.Diagnostics.AddError("Error deleting status", err.Error())
+}
+
+// workflowsUsingStatus returns the names of the workflows that use the status,
+// or their IDs when the names cannot be read. A 404 means Jira does not know the
+// status, so nothing uses it.
+func (r *statusResource) workflowsUsingStatus(ctx context.Context, id string) ([]string, error) {
+	var usage struct {
+		Workflows *struct {
+			Values []struct {
+				ID string `json:"id"`
+			} `json:"values"`
+		} `json:"workflows"`
+	}
+	// One page is enough: a single workflow blocks the delete.
+	statusCode, err := r.client.GetWithStatus(ctx,
+		fmt.Sprintf("/rest/api/3/statuses/%s/workflowUsages?maxResults=50", atlassian.PathEscape(id)), &usage)
+	if err != nil {
+		return nil, err
+	}
+	if statusCode == http.StatusNotFound {
+		return nil, nil
+	}
+	if usage.Workflows == nil {
+		return nil, errors.New("the answer from Jira does not say which workflows use the status")
+	}
+	if len(usage.Workflows.Values) == 0 {
+		return nil, nil
+	}
+
+	ids := make([]string, 0, len(usage.Workflows.Values))
+	for _, w := range usage.Workflows.Values {
+		ids = append(ids, w.ID)
+	}
+	var read workflowReadResponse
+	_, err = r.client.PostWithStatus(ctx, "/rest/api/3/workflows",
+		workflowReadRequest{WorkflowIDs: ids}, &read, atlassian.Idempotent())
+	if err != nil || len(read.Workflows) != len(ids) {
+		// The names only make the message easier to read.
+		return ids, nil
+	}
+	names := make([]string, 0, len(read.Workflows))
+	for _, w := range read.Workflows {
+		names = append(names, w.Name)
+	}
+	return names, nil
 }
 
 func (r *statusResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {

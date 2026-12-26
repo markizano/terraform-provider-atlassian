@@ -101,6 +101,20 @@ data "atlassian_jira_project" "existing" {
 | `atlassian_confluence_space` | Confluence space |
 | `atlassian_confluence_space_permission` | Confluence space permission |
 
+### Destroying objects in use
+
+The provider refuses to destroy an object that Jira still uses, and one whose use it cannot determine:
+
+| Resource | Refused when |
+|----------|--------------|
+| `atlassian_jira_project` | The project has an issue |
+| `atlassian_jira_status` | A workflow uses the status |
+| `atlassian_jira_custom_field` | The field is locked, is on a screen, or has a value in an issue |
+
+A destroyed custom field goes to Jira's trash, where a Jira administrator can restore it. The provider finds
+issues with Jira's search, which returns only issues that its account can browse. Use an account that can browse
+every project. For other resources, the provider sends the delete and reports Jira's refusal.
+
 ## Data Sources
 
 | Data Source | Description |
