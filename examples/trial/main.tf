@@ -7,7 +7,9 @@
 terraform {
   required_providers {
     atlassian = {
-      source = "lbajsarowicz/atlassian"
+      # Not in the Terraform Registry. A dev_overrides entry for this name in
+      # the Terraform CLI configuration points it at a local build.
+      source = "markizano/atlassian"
     }
   }
 }
